@@ -65,6 +65,9 @@ fn main() {
     let total = found.len();
     let written = integrate_all(found, &dirs);
     let removed = dirs.remove_stale();
+    if written + removed > 0 {
+        dirs.refresh_database();
+    }
     let summary = format!(
         "{total} AppImages in {} ms ({written} updated, {removed} removed)",
         start.elapsed().as_millis()
@@ -92,12 +95,14 @@ fn main() {
             next = rx.recv_timeout(SETTLE).ok();
         }
 
+        let mut added = false;
         for path in changed {
             if !path.is_file() {
                 continue; // deleted or moved away: remove_stale handles it
             }
             match dirs.integrate(&path) {
                 Ok(Some(name)) => {
+                    added = true;
                     println!("added {name}");
                     if !quiet {
                         notify_user(&format!("Added {name}"), &path.display().to_string());
@@ -110,6 +115,9 @@ fn main() {
         let removed = dirs.remove_stale();
         if removed > 0 {
             println!("removed {removed} entries");
+        }
+        if added || removed > 0 {
+            dirs.refresh_database();
         }
     }
 }

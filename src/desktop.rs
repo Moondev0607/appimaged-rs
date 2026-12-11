@@ -30,6 +30,13 @@ impl Dirs {
         fs::create_dir_all(&self.icons)
     }
 
+    /// Rebuilds the MIME cache behind "Open with". Best effort.
+    pub fn refresh_database(&self) {
+        let _ = process::Command::new("update-desktop-database")
+            .arg(&self.applications)
+            .status();
+    }
+
     /// Writes the menu entry for an AppImage. Returns its name, or `None` if already up to date.
     pub fn integrate(&self, path: &Path) -> io::Result<Option<String>> {
         let text = path
@@ -188,6 +195,13 @@ fn arguments(exec: &str) -> &str {
 
 /// Quotes a path for an `Exec` key, following the Desktop Entry specification.
 fn quote_exec(path: &str) -> String {
+    // `xdg-mime` cannot resolve quoted programs, so only quote when necessary.
+    if path
+        .chars()
+        .all(|c| c.is_alphanumeric() || "/._-+".contains(c))
+    {
+        return path.to_string();
+    }
     let mut quoted = String::from("\"");
     for c in path.chars() {
         match c {
@@ -244,6 +258,11 @@ mod tests {
         let out = rewrite(source, "/a.AppImage", "i", "1:2");
         assert!(out.contains("Name=One"));
         assert!(!out.contains("Name=Two"));
+    }
+
+    #[test]
+    fn leaves_simple_paths_unquoted() {
+        assert_eq!(quote_exec("/a/B-1.0_x.AppImage"), "/a/B-1.0_x.AppImage");
     }
 
     #[test]
