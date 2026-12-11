@@ -2,7 +2,7 @@
 
 A tiny Rust replacement for `appimaged`: it puts your AppImages in your app launcher.
 
-Started as an experiment after finding that go-appimage's `appimaged` sleeps for one
+Started as an experiment after finding that [go-appimage](https://github.com/probonopd/go-appimage)'s `appimaged` sleeps for one
 second for every menu entry it writes, and by default rewrites all of them at each start.
 
 ## What it does
@@ -27,3 +27,7 @@ cargo install --path .
 appimaged-rs            # run as a daemon
 appimaged-rs --once     # scan and exit
 ```
+
+## License
+
+[MIT](LICENSE)
