@@ -3,6 +3,7 @@
 //! AppImages are never executed to inspect them; their metadata is read with `unsquashfs`.
 
 mod appimage;
+mod config;
 mod desktop;
 
 use notify::{EventKind, RecursiveMode, Watcher};
@@ -43,9 +44,13 @@ fn main() {
     let dirs = desktop::Dirs::new(&data);
     dirs.create().expect("cannot create data directories");
 
-    let watched: Vec<PathBuf> = ["Applications", "Downloads", ".local/bin"]
-        .iter()
-        .map(|d| home.join(d))
+    let config = config::Config::load(&home).unwrap_or_else(|e| {
+        eprintln!("{e}");
+        std::process::exit(1);
+    });
+    let watched: Vec<PathBuf> = config
+        .watch_dirs(&home)
+        .into_iter()
         .filter(|d| d.is_dir())
         .collect();
 
